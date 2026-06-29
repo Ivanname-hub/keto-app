@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a73e8">
+<meta name="description" content="Кето-трекер: вуглеводи, вага, ІМТ, страви">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Кето-трекер">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Кето-трекер</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5;color:#1a1a1a;font-size:16px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:#fff;display:flex;flex-direction:column}
+/* NAV */
+.nav{display:flex;background:#fff;border-bottom:1px solid #e8e8e8;overflow-x:auto;flex-shrink:0;position:sticky;top:0;z-index:100}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{flex:1;min-width:56px;background:none;border:none;border-bottom:2px solid transparent;padding:10px 4px 8px;font-size:11px;color:#888;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;transition:color .2s}
+.nav-btn svg{width:20px;height:20px;stroke-width:1.8;fill:none;stroke:currentColor}
+.nav-btn.active{color:#1a73e8;border-bottom-color:#1a73e8}
+/* SCROLL AREA */
+.content{flex:1;overflow-y:auto;padding:12px;padding-bottom:20px}
+.tab{display:none}
+.tab.active{display:block}
+/* CARDS */
+.card{background:#fff;border:1px solid #e8e8e8;border-radius:12px;padding:14px;margin-bottom:10px}
+.card-title{font-size:12px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+/* METRICS */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.metric-grid-4{grid-template-columns:repeat(4,1fr)}
+.metric{background:#f8f9fa;border-radius:10px;padding:10px 8px;text-align:center}
+.metric-val{font-size:20px;font-weight:600;color:#1a1a1a;line-height:1.2}
+.metric-val.green{color:#34a853}
+.metric-val.amber{color:#f9ab00}
+.metric-val.red{color:#ea4335}
+.metric-lbl{font-size:11px;color:#888;margin-top:2px}
+/* PROGRESS */
+.prog-wrap{background:#f0f0f0;border-radius:99px;height:10px;overflow:hidden;margin-bottom:4px}
+.prog-bar{height:100%;border-radius:99px;transition:width .4s,background .3s}
+.prog-labels{display:flex;justify-content:space-between;font-size:11px;color:#888}
+/* BADGE */
+.badge{display:inline-block;font-size:11px;padding:2px 10px;border-radius:99px;font-weight:600}
+.badge.green{background:#e6f4ea;color:#137333}
+.badge.amber{background:#fef7e0;color:#b06000}
+.badge.red{background:#fce8e6;color:#c5221f}
+/* KBZV ROW */
+.kbzv-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kbzv-item{background:#f8f9fa;border-radius:8px;padding:8px 4px;text-align:center}
+.kbzv-item strong{display:block;font-size:16px;font-weight:600;color:#1a1a1a}
+.kbzv-lbl{font-size:10px;color:#888;margin-top:2px}
+/* FORM ELEMENTS */
+.form-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.form-row:last-child{margin-bottom:0}
+.form-label{font-size:13px;color:#555;min-width:110px;flex-shrink:0}
+input[type=text],input[type=number],select{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:14px;background:#fff;color:#1a1a1a;-webkit-appearance:none;appearance:none;outline:none}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
+input[type=number]{max-width:90px}
+/* BUTTONS */
+.btn{padding:9px 16px;font-size:14px;border-radius:8px;cursor:pointer;border:1px solid #ddd;background:#fff;color:#1a1a1a;font-weight:500;transition:background .15s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.btn.primary:active{background:#1558b0}
+.btn.danger{color:#ea4335;border-color:#fca5a5;background:#fff}
+.btn.danger:active{background:#fce8e6}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.full{width:100%}
+/* LIST ITEMS */
+.list-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.list-item:last-child{border-bottom:none}
+.item-name{flex:1;font-size:14px}
+.item-meta{font-size:12px;color:#888;white-space:nowrap}
+/* AUTOCOMPLETE */
+.ac-wrap{position:relative;flex:1}
+.ac-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #ddd;border-radius:8px;z-index:200;max-height:200px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.ac-item{padding:10px 12px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ac-item:active{background:#f5f5f5}
+.ac-item span{color:#888;font-size:11px;white-space:nowrap}
+/* MEAL SECTION */
+.meal-card{background:#fff;border:1px solid #e8e8e8;border-radius:12px;padding:12px;margin-bottom:8px}
+.meal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.meal-title{font-size:14px;font-weight:600}
+.meal-stats{font-size:12px;color:#888}
+/* WEIGHT */
+.weight-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.weight-item:last-child{border-bottom:none}
+.w-date{font-size:12px;color:#888;min-width:80px}
+.w-val{font-size:16px;font-weight:600;flex:1}
+.w-delta{font-size:13px;font-weight:500}
+/* CHART */
+.chart-wrap{width:100%;height:130px;margin:8px 0}
+.chart-wrap svg{width:100%;height:100%;overflow:visible}
+/* DIVIDER */
+hr{border:none;border-top:1px solid #f0f0f0;margin:12px 0}
+/* EMPTY */
+.empty{text-align:center;color:#aaa;font-size:14px;padding:24px 0}
+/* DISH */
+.dish-item{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.dish-item:last-child{border-bottom:none}
+.dish-name{font-size:14px;font-weight:500}
+.dish-macros{font-size:11px;color:#888;margin-top:2px}
+/* SAFE AREA */
+@supports(padding-bottom:env(safe-area-inset-bottom)){
+  .content{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchTab('today',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    Сьогодні
+  </button>
+  <button class="nav-btn" onclick="switchTab('diary',this)">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    Журнал
+  </button>
+  <button class="nav-btn" onclick="switchTab('weight',this)">
+    <svg viewBox="0 0 24 24"><path d="M12 3a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V8h3a8 8 0 0 1 .36 16H7.64A8 8 0 0 1 8 8h3V6.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/></svg>
+    Вага
+  </button>
+  <button class="nav-btn" onclick="switchTab('dishes',this)">
+    <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 0 20"/><path d="M12 2a10 10 0 0 0 0 20"/><path d="M2 12h20"/></svg>
+    Страви
+  </button>
+  <button class="nav-btn" onclick="switchTab('settings',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Профіль
+  </button>
+</nav>
+
+<div class="content">
+
+<!-- TODAY -->
+<div id="tab-today" class="tab active">
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-val" id="carbs-eaten">0</div><div class="metric-lbl">Вуглеводи, г</div></div>
+    <div class="metric"><div class="metric-val green" id="carbs-left">20</div><div class="metric-lbl">Залишок, г</div></div>
+    <div class="metric"><div class="metric-val" id="kcal-today">0</div><div class="metric-lbl">Ккал сьогодні</div></div>
+    <div class="metric"><div class="metric-val" id="today-imt">—</div><div class="metric-lbl">ІМТ</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="card-title" style="margin:0">Вуглеводи</div>
+      <span id="carbs-badge" class="badge green">Норма</span>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" id="carbs-prog" style="width:0%;background:#34a853"></div></div>
+    <div class="prog-labels"><span>0</span><span id="carbs-lim-lbl">20 г</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">КБЖВ за день</div>
+    <div class="kbzv-row">
+      <div class="kbzv-item"><strong id="kbzv-k">0</strong><div class="kbzv-lbl">Ккал</div></div>
+      <div class="kbzv-item"><strong id="kbzv-b">0</strong><div class="kbzv-lbl">Білки г</div></div>
+      <div class="kbzv-item"><strong id="kbzv-zh">0</strong><div class="kbzv-lbl">Жири г</div></div>
+      <div class="kbzv-item"><strong id="kbzv-v">0</strong><div class="kbzv-lbl">Вугл. г</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Додати їжу</div>
+    <div class="form-row">
+      <div class="form-label">Прийом</div>
+      <select id="meal-type" style="flex:1">
+        <option>Сніданок</option><option>Обід</option><option>Вечеря</option><option>Перекус</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-label">Продукт</div>
+      <div class="ac-wrap">
+        <input type="text" id="food-search" placeholder="Почніть вводити..." oninput="onFoodSearch()" autocomplete="off">
+        <div class="ac-list" id="food-ac" style="display:none"></div>
+      </div>
+    </div>
+    <div id="food-sel-row" style="display:none">
+      <div class="form-row">
+        <div class="form-label">Кількість, г</div>
+        <input type="number" id="food-amt" value="100" min="1" max="9999" oninput="updatePreview()">
+        <span id="food-preview" style="font-size:12px;color:#888;flex:1;text-align:right"></span>
+      </div>
+    </div>
+    <button class="btn primary full" style="margin-top:8px" onclick="addFood()">Додати</button>
+  </div>
+
+  <div id="meals-today"></div>
+</div>
+
+<!-- DIARY -->
+<div id="tab-diary" class="tab">
+  <div class="card">
+    <div class="card-title">Журнал харчування</div>
+    <div id="diary-list"><div class="empty">Поки немає записів</div></div>
+  </div>
+</div>
+
+<!-- WEIGHT -->
+<div id="tab-weight" class="tab">
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-val" id="w-cur">—</div><div class="metric-lbl">Поточна, кг</div></div>
+    <div class="metric"><div class="metric-val" id="w-start">—</div><div class="metric-lbl">Початкова, кг</div></div>
+    <div class="metric"><div class="metric-val" id="w-delta">—</div><div class="metric-lbl">Зміна, кг</div></div>
+    <div class="metric"><div class="metric-val" id="w-imt">—</div><div class="metric-lbl">ІМТ</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Категорія ІМТ</div>
+    <div id="imt-cat" style="font-size:14px;margin-bottom:10px;color:#333">Введіть вагу та зріст</div>
+    <div class="prog-wrap"><div class="prog-bar" id="imt-prog" style="width:0%;background:#34a853"></div></div>
+    <div class="prog-labels"><span>16</span><span>18.5</span><span>25</span><span>30</span><span>40</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Динаміка ваги</div>
+    <div class="chart-wrap" id="weight-chart"><div class="empty">Потрібно мінімум 2 записи</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Записати вагу</div>
+    <div class="form-row">
+      <div class="form-label">Дата</div>
+      <input type="text" id="w-date" placeholder="дд.мм.рррр" style="flex:1;max-width:140px">
+    </div>
+    <div class="form-row">
+      <div class="form-label">Вага, кг</div>
+      <input type="number" id="w-val" placeholder="70.5" step="0.1" min="20" max="300">
+    </div>
+    <button class="btn primary full" style="margin-top:8px" onclick="addWeight()">Зберегти</button>
+    <hr>
+    <div id="weight-list"></div>
+  </div>
+</div>
+
+<!-- DISHES -->
+<div id="tab-dishes" class="tab">
+  <div class="card">
+    <div class="card-title">Власні страви</div>
+    <div id="custom-dishes"><div class="empty">Немає страв — додайте першу!</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Нова страва</div>
+    <div class="form-row">
+      <div class="form-label">Назва</div>
+      <input type="text" id="dish-name" placeholder="Омлет з беконом" style="flex:1">
+    </div>
+    <hr>
+    <div class="card-title">Інгредієнти</div>
+    <div id="dish-ings"></div>
+    <div class="form-row" style="margin-top:6px">
+      <div class="ac-wrap">
+        <input type="text" id="ing-search" placeholder="Продукт..." oninput="onIngSearch()" autocomplete="off">
+        <div class="ac-list" id="ing-ac" style="display:none"></div>
+      </div>
+      <input type="number" id="ing-amt" placeholder="г" style="max-width:65px">
+      <button class="btn sm" onclick="addIng()">+ Додати</button>
+    </div>
+    <div id="dish-totals" style="font-size:13px;color:#888;margin-top:8px"></div>
+    <button class="btn primary full" style="margin-top:10px" onclick="saveDish()">Зберегти страву</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="tab-settings" class="tab">
+  <div class="card">
+    <div class="card-title">Параметри тіла</div>
+    <div class="form-row"><div class="form-label">Зріст, см</div><input type="number" id="s-height" placeholder="175" min="100" max="250" oninput="saveSettings()"></div>
+    <div class="form-row"><div class="form-label">Вік</div><input type="number" id="s-age" placeholder="30" min="10" max="120" oninput="saveSettings()"></div>
+    <div class="form-row"><div class="form-label">Стать</div>
+      <select id="s-gender" onchange="saveSettings()" style="flex:1"><option value="m">Чоловік</option><option value="f">Жінка</option></select>
+    </div>
+    <div class="form-row"><div class="form-label">Активність</div>
+      <select id="s-activity" onchange="saveSettings()" style="flex:1">
+        <option value="1.2">Мінімальна</option>
+        <option value="1.375">Легка</option>
+        <option value="1.55" selected>Помірна</option>
+        <option value="1.725">Висока</option>
+        <option value="1.9">Дуже висока</option>
+      </select>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Ліміти кето</div>
+    <div class="form-row"><div class="form-label">Макс. вугл/день</div><input type="number" id="s-carbs" placeholder="20" min="5" max="100" oninput="saveSettings()"></div>
+    <div class="form-row"><div class="form-label">Ціль ккал/день</div><input type="number" id="s-kcal" placeholder="1800" min="800" max="5000" oninput="saveSettings()"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Рекомендований КБЖВ</div>
+    <div id="rec-macros"><div class="empty" style="padding:10px 0">Введіть параметри та вагу</div></div>
+  </div>
+</div>
+
+</div><!-- content -->
+</div><!-- app -->
+
+<script>
+const FOODS=[
+  {n:"Яйце куряче",k:155,b:13,zh:11,v:1.1},
+  {n:"Бекон",k:541,b:37,zh:42,v:1.4},
+  {n:"Вершкове масло",k:717,b:0.9,zh:81,v:0.1},
+  {n:"Сир твердий",k:402,b:25,zh:33,v:0.1},
+  {n:"Куряча грудка",k:165,b:31,zh:3.6,v:0},
+  {n:"Лосось",k:208,b:20,zh:13,v:0},
+  {n:"Свинина (шийка)",k:294,b:19,zh:24,v:0},
+  {n:"Яловичина (фарш)",k:254,b:17,zh:20,v:0},
+  {n:"Шпинат",k:23,b:2.9,zh:0.4,v:3.6},
+  {n:"Броколі",k:34,b:2.8,zh:0.4,v:6.6},
+  {n:"Авокадо",k:160,b:2,zh:15,v:8.5},
+  {n:"Цукіні",k:17,b:1.2,zh:0.3,v:3.1},
+  {n:"Огірок",k:15,b:0.7,zh:0.1,v:3.6},
+  {n:"Помідор",k:18,b:0.9,zh:0.2,v:3.9},
+  {n:"Болгарський перець",k:27,b:1,zh:0.3,v:6.3},
+  {n:"Капуста",k:25,b:1.3,zh:0.1,v:5.8},
+  {n:"Вершки 33%",k:337,b:2.5,zh:35,v:3.1},
+  {n:"Сметана 20%",k:204,b:3,zh:20,v:3.2},
+  {n:"Сир кисломолочний",k:71,b:18,zh:0.6,v:1.8},
+  {n:"Мигдаль",k:576,b:21,zh:49,v:21.7},
+  {n:"Горіх волоський",k:654,b:15,zh:65,v:13.7},
+  {n:"Оливкова олія",k:884,b:0,zh:100,v:0},
+  {n:"Майонез (класичний)",k:680,b:1.1,zh:75,v:2.6},
+  {n:"Ковбаса варена",k:256,b:12,zh:22,v:2.8},
+  {n:"Ковбаса сирокопчена",k:469,b:24,zh:40,v:2},
+  {n:"Тунець (консерва в олії)",k:198,b:29,zh:9,v:0},
+  {n:"Гриби (шампіньони)",k:27,b:3.1,zh:0.3,v:4.3},
+  {n:"Цибуля",k:41,b:1.1,zh:0.1,v:9.3},
+  {n:"Часник",k:149,b:6.4,zh:0.5,v:33.1},
+  {n:"Сало",k:797,b:2.4,zh:89,v:0},
+  {n:"Семга (слабосолона)",k:203,b:22,zh:13,v:0},
+  {n:"Курячі стегна (без шкіри)",k:181,b:22,zh:10,v:0},
+  {n:"Телятина",k:197,b:18,zh:13,v:0},
+  {n:"Кефір 3.2%",k:58,b:2.8,zh:3.2,v:4.1},
+  {n:"Молоко 3.2%",k:59,b:2.8,zh:3.2,v:4.7},
+  {n:"Сир Моцарелла",k:280,b:28,zh:17,v:3.1},
+  {n:"Сир Пармезан",k:431,b:38,zh:29,v:4.1},
+  {n:"Сир Бри",k:334,b:21,zh:28,v:0.5},
+  {n:"Сир Фета",k:264,b:14,zh:21,v:4},
+  {n:"Кокосова олія",k:892,b:0,zh:99,v:0},
+  {n:"Ковбаски для гриля",k:302,b:15,zh:26,v:2},
+  {n:"Шинка",k:190,b:22,zh:10,v:2.1},
+  {n:"Печінка куряча",k:137,b:20,zh:6,v:0.7},
+  {n:"Олія соняшникова",k:899,b:0,zh:99.9,v:0},
+  {n:"Перепелині яйця",k:168,b:13,zh:12,v:0.6},
+  {n:"Рукола",k:25,b:2.6,zh:0.7,v:3.7},
+  {n:"Салат айсберг",k:14,b:0.9,zh:0.1,v:3},
+  {n:"Сельдерей",k:13,b:0.7,zh:0.1,v:2.1},
+  {n:"Баклажан",k:24,b:1.2,zh:0.2,v:5.9},
+  {n:"Вершковий сир",k:342,b:6,zh:34,v:4}
+];
+
+let state={settings:{height:175,age:30,gender:'m',activity:1.55,carbs:20,kcal:1800},today:[],weightLog:[],customDishes:[],ingredients:[]};
+let selFood=null,selIng=null;
+
+function load(){
+  try{const s=localStorage.getItem('keto2');if(s)state=JSON.parse(s);}catch(e){}
+  applySettings();renderToday();renderWeightTab();renderDishes();
+}
+function save(){try{localStorage.setItem('keto2',JSON.stringify(state));}catch(e){}}
+
+function saveSettings(){
+  state.settings.height=+document.getElementById('s-height').value||175;
+  state.settings.age=+document.getElementById('s-age').value||30;
+  state.settings.gender=document.getElementById('s-gender').value;
+  state.settings.activity=+document.getElementById('s-activity').value;
+  state.settings.carbs=+document.getElementById('s-carbs').value||20;
+  state.settings.kcal=+document.getElementById('s-kcal').value||1800;
+  save();renderToday();renderWeightTab();updateRec();
+}
+function applySettings(){
+  document.getElementById('s-height').value=state.settings.height;
+  document.getElementById('s-age').value=state.settings.age;
+  document.getElementById('s-gender').value=state.settings.gender;
+  document.getElementById('s-activity').value=state.settings.activity;
+  document.getElementById('s-carbs').value=state.settings.carbs;
+  document.getElementById('s-kcal').value=state.settings.kcal;
+  updateRec();
+}
+function updateRec(){
+  const s=state.settings;
+  const lw=state.weightLog.length?state.weightLog[state.weightLog.length-1].v:null;
+  if(!lw){document.getElementById('rec-macros').innerHTML='<div class="empty" style="padding:10px 0">Додайте запис ваги</div>';return;}
+  let bmr=s.gender==='m'?10*lw+6.25*s.height-5*s.age+5:10*lw+6.25*s.height-5*s.age-161;
+  let tdee=Math.round(bmr*s.activity);
+  let carbs=s.carbs,protein=Math.round(lw*1.6),fat=Math.round((tdee-carbs*4-protein*4)/9);
+  document.getElementById('rec-macros').innerHTML=`<div class="kbzv-row">
+    <div class="kbzv-item"><strong>${tdee}</strong><div class="kbzv-lbl">Ккал</div></div>
+    <div class="kbzv-item"><strong>${protein}</strong><div class="kbzv-lbl">Білки г</div></div>
+    <div class="kbzv-item"><strong>${fat}</strong><div class="kbzv-lbl">Жири г</div></div>
+    <div class="kbzv-item"><strong>${carbs}</strong><div class="kbzv-lbl">Вугл. г</div></div>
+  </div>`;
+}
+
+function switchTab(name,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function allFoods(){return[...FOODS,...state.customDishes.map(d=>({n:d.name,k:d.k,b:d.b,zh:d.zh,v:d.v}))];}
+
+function onFoodSearch(){
+  const q=document.getElementById('food-search').value.toLowerCase().trim();
+  const list=document.getElementById('food-ac');
+  if(q.length<1){list.style.display='none';selFood=null;document.getElementById('food-sel-row').style.display='none';return;}
+  const m=allFoods().filter(f=>f.n.toLowerCase().includes(q)).slice(0,8);
+  if(!m.length){list.style.display='none';return;}
+  list.innerHTML=m.map(f=>`<div class="ac-item" onclick='pickFood(${JSON.stringify(f)})'>${f.n}<span>${f.v}г вугл · ${f.k}ккал/100г</span></div>`).join('');
+  list.style.display='block';
+}
+function pickFood(f){selFood=f;document.getElementById('food-search').value=f.n;document.getElementById('food-ac').style.display='none';document.getElementById('food-sel-row').style.display='block';updatePreview();}
+function updatePreview(){
+  if(!selFood)return;
+  const a=+document.getElementById('food-amt').value||100,r=a/100;
+  document.getElementById('food-preview').textContent=`${(selFood.v*r).toFixed(1)}г вугл · ${Math.round(selFood.k*r)}ккал`;
+}
+function addFood(){
+  if(!selFood)return;
+  const meal=document.getElementById('meal-type').value,amt=+document.getElementById('food-amt').value||100,r=amt/100,today=todayDate();
+  state.today.push({date:today,meal,name:selFood.n,amount:amt,k:+(selFood.k*r).toFixed(1),b:+(selFood.b*r).toFixed(1),zh:+(selFood.zh*r).toFixed(1),v:+(selFood.v*r).toFixed(1)});
+  document.getElementById('food-search').value='';document.getElementById('food-sel-row').style.display='none';selFood=null;
+  save();renderToday();
+}
+function todayDate(){const d=new Date();return`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;}
+
+function renderToday(){
+  const today=todayDate(),entries=state.today.filter(e=>e.date===today);
+  const tv=entries.reduce((s,e)=>s+e.v,0),tk=entries.reduce((s,e)=>s+e.k,0),tb=entries.reduce((s,e)=>s+e.b,0),tzh=entries.reduce((s,e)=>s+e.zh,0);
+  const lim=state.settings.carbs||20,pct=Math.min(100,(tv/lim)*100),left=lim-tv;
+  document.getElementById('carbs-eaten').textContent=tv.toFixed(1);
+  const le=document.getElementById('carbs-left');le.textContent=left>=0?left.toFixed(1):'0';le.className='metric-val '+(left<0?'red':left<5?'amber':'green');
+  document.getElementById('kcal-today').textContent=Math.round(tk);
+  document.getElementById('carbs-lim-lbl').textContent=lim+' г';
+  const bar=document.getElementById('carbs-prog');bar.style.width=pct+'%';bar.style.background=pct>100?'#ea4335':pct>80?'#f9ab00':'#34a853';
+  const bdg=document.getElementById('carbs-badge');
+  if(pct>100){bdg.textContent='Перевищено';bdg.className='badge red';}else if(pct>80){bdg.textContent='Майже ліміт';bdg.className='badge amber';}else{bdg.textContent='Норма';bdg.className='badge green';}
+  document.getElementById('kbzv-k').textContent=Math.round(tk);document.getElementById('kbzv-b').textContent=tb.toFixed(1);document.getElementById('kbzv-zh').textContent=tzh.toFixed(1);document.getElementById('kbzv-v').textContent=tv.toFixed(1);
+  const lw=state.weightLog.length?state.weightLog[state.weightLog.length-1].v:null,h=state.settings.height;
+  if(lw&&h)document.getElementById('today-imt').textContent=(lw/((h/100)**2)).toFixed(1);
+  const meals=['Сніданок','Обід','Вечеря','Перекус'],container=document.getElementById('meals-today');container.innerHTML='';
+  meals.forEach(meal=>{
+    const items=entries.filter(e=>e.meal===meal);if(!items.length)return;
+    const mv=items.reduce((s,e)=>s+e.v,0),mk=items.reduce((s,e)=>s+e.k,0);
+    const div=document.createElement('div');div.className='meal-card';
+    div.innerHTML=`<div class="meal-header"><span class="meal-title">${meal}</span><span class="meal-stats">${mv.toFixed(1)}г вугл · ${Math.round(mk)}ккал</span></div>`+
+      items.map(e=>`<div class="list-item"><span class="item-name">${e.name} <span style="color:#aaa;font-size:12px">${e.amount}г</span></span><span class="item-meta">${e.v.toFixed(1)}г · ${Math.round(e.k)}ккал</span><button class="btn sm danger" onclick="removeEntry(${state.today.indexOf(e)})">✕</button></div>`).join('');
+    container.appendChild(div);
+  });
+  renderDiary();
+}
+function removeEntry(i){state.today.splice(i,1);save();renderToday();}
+
+function renderDiary(){
+  const grouped={};state.today.forEach(e=>{if(!grouped[e.date])grouped[e.date]=[];grouped[e.date].push(e);});
+  const dates=Object.keys(grouped).sort((a,b)=>b.localeCompare(a));
+  const el=document.getElementById('diary-list');
+  if(!dates.length){el.innerHTML='<div class="empty">Поки немає записів</div>';return;}
+  el.innerHTML=dates.map(date=>{
+    const ents=grouped[date],tv=ents.reduce((s,e)=>s+e.v,0),tk=ents.reduce((s,e)=>s+e.k,0);
+    return`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><strong style="font-size:14px">${date}</strong><span style="font-size:12px;color:#888">${tv.toFixed(1)}г вугл · ${Math.round(tk)}ккал</span></div>${ents.map(e=>`<div class="list-item"><span class="item-name">${e.meal}: ${e.name} (${e.amount}г)</span><span class="item-meta">${e.v.toFixed(1)}г · ${Math.round(e.k)}ккал</span></div>`).join('')}</div>`;
+  }).join('<hr>');
+}
+
+function addWeight(){
+  const d=document.getElementById('w-date').value.trim()||todayDate(),v=parseFloat(document.getElementById('w-val').value);
+  if(!v||v<20||v>300)return;
+  const idx=state.weightLog.findIndex(w=>w.d===d);
+  if(idx>=0)state.weightLog[idx].v=v;else state.weightLog.push({d,v});
+  state.weightLog.sort((a,b)=>a.d.localeCompare(b.d));
+  document.getElementById('w-val').value='';save();renderWeightTab();updateRec();
+}
+function renderWeightTab(){
+  const log=state.weightLog,h=state.settings.height,el=document.getElementById('weight-list');
+  el.innerHTML=log.length?[...log].reverse().map((w,i,arr)=>{const prev=arr[i+1],d=prev?(w.v-prev.v):null,dc=d===null?'':d<0?'color:#34a853':d>0?'color:#ea4335':'',ds=d===null?'':(d>0?'+':'')+d.toFixed(1)+' кг';return`<div class="weight-item"><span class="w-date">${w.d}</span><span class="w-val">${w.v} кг</span><span class="w-delta" style="${dc}">${ds}</span><button class="btn sm danger" onclick="removeWeight('${w.d}')">✕</button></div>`;}).join(''):'<div class="empty">Немає записів</div>';
+  const cur=log.length?log[log.length-1].v:null,start=log.length?log[0].v:null;
+  document.getElementById('w-cur').textContent=cur?cur+' кг':'—';
+  document.getElementById('w-start').textContent=start?start+' кг':'—';
+  const de=document.getElementById('w-delta');
+  if(cur&&start&&cur!==start){const d=(cur-start).toFixed(1);de.textContent=(d>0?'+':'')+d+' кг';de.className='metric-val '+(d<0?'green':'red');}else{de.textContent='—';de.className='metric-val';}
+  if(cur&&h){const imt=cur/((h/100)**2);document.getElementById('w-imt').textContent=imt.toFixed(1);const pct=Math.min(100,Math.max(0,(imt-16)/(40-16)*100));document.getElementById('imt-prog').style.width=pct+'%';let cat,col;if(imt<18.5){cat='Недостатня вага';col='#f9ab00';}else if(imt<25){cat='Нормальна вага';col='#34a853';}else if(imt<30){cat='Надмірна вага';col='#f9ab00';}else{cat='Ожиріння';col='#ea4335';}document.getElementById('imt-cat').textContent=cat+' (ІМТ '+imt.toFixed(1)+')';document.getElementById('imt-prog').style.background=col;}
+  renderChart();
+}
+function removeWeight(d){state.weightLog=state.weightLog.filter(w=>w.d!==d);save();renderWeightTab();}
+function renderChart(){
+  const wrap=document.getElementById('weight-chart'),log=state.weightLog;
+  if(log.length<2){wrap.innerHTML='<div class="empty">Потрібно мінімум 2 записи</div>';return;}
+  const vals=log.map(w=>w.v),mn=Math.min(...vals)-.5,mx=Math.max(...vals)+.5,W=440,H=110,pl=32,pr=8,pt=8,pb=22;
+  const cx=i=>pl+(i/(log.length-1))*(W-pl-pr),cy=v=>pt+(1-(v-mn)/(mx-mn))*(H-pt-pb);
+  const pts=log.map((_,i)=>`${cx(i)},${cy(vals[i])}`).join(' ');
+  const fill=log.map((_,i)=>`${cx(i)},${cy(vals[i])}`).join(' ')+` ${cx(log.length-1)},${H-pb} ${cx(0)},${H-pb}`;
+  wrap.innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
+    <polygon points="${fill}" fill="#e8f0fe" opacity=".7"/>
+    <polyline points="${pts}" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linejoin="round"/>
+    ${log.map((_,i)=>`<circle cx="${cx(i)}" cy="${cy(vals[i])}" r="3" fill="#1a73e8"/>
+    <text x="${cx(i)}" y="${H-pb+14}" text-anchor="middle" font-size="9" fill="#888">${log[i].d.slice(0,5)}</text>`).join('')}
+    <text x="${pl-3}" y="${cy(mx)+4}" text-anchor="end" font-size="9" fill="#888">${mx.toFixed(1)}</text>
+    <text x="${pl-3}" y="${cy(mn)+4}" text-anchor="end" font-size="9" fill="#888">${mn.toFixed(1)}</text>
+  </svg>`;
+}
+
+function onIngSearch(){
+  const q=document.getElementById('ing-search').value.toLowerCase().trim(),list=document.getElementById('ing-ac');
+  if(q.length<1){list.style.display='none';return;}
+  const m=allFoods().filter(f=>f.n.toLowerCase().includes(q)).slice(0,8);
+  if(!m.length){list.style.display='none';return;}
+  list.innerHTML=m.map(f=>`<div class="ac-item" onclick='pickIng(${JSON.stringify(f)})'>${f.n}<span>${f.v}г вугл/100г</span></div>`).join('');
+  list.style.display='block';
+}
+function pickIng(f){selIng=f;document.getElementById('ing-search').value=f.n;document.getElementById('ing-ac').style.display='none';}
+function addIng(){
+  if(!selIng)return;
+  const a=+document.getElementById('ing-amt').value||100;
+  state.ingredients.push({...selIng,amount:a});selIng=null;document.getElementById('ing-search').value='';document.getElementById('ing-amt').value='';renderIngs();
+}
+function renderIngs(){
+  const el=document.getElementById('dish-ings');
+  if(!state.ingredients.length){el.innerHTML='';document.getElementById('dish-totals').textContent='';return;}
+  el.innerHTML=state.ingredients.map((ing,i)=>`<div class="list-item"><span class="item-name">${ing.n} <span style="color:#aaa;font-size:12px">${ing.amount}г</span></span><span class="item-meta">${(ing.v*ing.amount/100).toFixed(1)}г вугл</span><button class="btn sm danger" onclick="removeIng(${i})">✕</button></div>`).join('');
+  const t=state.ingredients.reduce((a,ing)=>({k:a.k+ing.k*ing.amount/100,b:a.b+ing.b*ing.amount/100,zh:a.zh+ing.zh*ing.amount/100,v:a.v+ing.v*ing.amount/100,w:a.w+ing.amount}),{k:0,b:0,zh:0,v:0,w:0});
+  document.getElementById('dish-totals').innerHTML=`Разом ${t.w}г: ${t.v.toFixed(1)}г вугл · ${t.b.toFixed(1)}г білків · ${t.zh.toFixed(1)}г жирів · ${Math.round(t.k)}ккал<br><small>На 100г: ${(t.v/t.w*100).toFixed(1)}г вугл · ${Math.round(t.k/t.w*100)}ккал</small>`;
+}
+function removeIng(i){state.ingredients.splice(i,1);renderIngs();}
+function saveDish(){
+  const name=document.getElementById('dish-name').value.trim();if(!name||!state.ingredients.length)return;
+  const t=state.ingredients.reduce((a,ing)=>({k:a.k+ing.k*ing.amount/100,b:a.b+ing.b*ing.amount/100,zh:a.zh+ing.zh*ing.amount/100,v:a.v+ing.v*ing.amount/100,w:a.w+ing.amount}),{k:0,b:0,zh:0,v:0,w:0});
+  state.customDishes.push({name,ingredients:[...state.ingredients],k:+(t.k/t.w*100).toFixed(1),b:+(t.b/t.w*100).toFixed(1),zh:+(t.zh/t.w*100).toFixed(1),v:+(t.v/t.w*100).toFixed(1),totalW:t.w});
+  state.ingredients=[];document.getElementById('dish-name').value='';renderIngs();save();renderDishes();
+}
+function renderDishes(){
+  const el=document.getElementById('custom-dishes');
+  el.innerHTML=state.customDishes.length?state.customDishes.map((d,i)=>`<div class="dish-item"><div style="flex:1"><div class="dish-name">${d.name}</div><div class="dish-macros">На 100г: ${d.v}г вугл · ${d.b}г білків · ${d.zh}г жирів · ${d.k}ккал</div></div><button class="btn sm danger" onclick="removeDish(${i})">✕</button></div>`).join(''):'<div class="empty">Немає страв — додайте першу!</div>';
+}
+function removeDish(i){state.customDishes.splice(i,1);save();renderDishes();}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#food-ac')&&!e.target.closest('#food-search'))document.getElementById('food-ac').style.display='none';
+  if(!e.target.closest('#ing-ac')&&!e.target.closest('#ing-search'))document.getElementById('ing-ac').style.display='none';
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+load();
+</script>
+</body>
+</html>
